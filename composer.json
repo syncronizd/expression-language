@@ -1,5 +1,5 @@
 {
-    "name": "symfony/expression-language",
+    "name": "syncronizd/expression-language",
     "type": "library",
     "description": "Provides an engine that can compile and evaluate expressions",
     "keywords": [],
@@ -13,6 +13,10 @@
         {
             "name": "Symfony Community",
             "homepage": "https://symfony.com/contributors"
+        },
+        {
+            "name": "Jordan Lee",
+            "email": "jordan.lee@syncronizd.com"
         }
     ],
     "require": {

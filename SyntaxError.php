@@ -17,6 +17,7 @@ class SyntaxError extends \LogicException
     {
         $message = \sprintf('%s around position %d', rtrim($message, '.'), $cursor);
         if ($expression) {
+            $expression = strlen($expression) > 31 ? '...' . substr($expression, $cursor - 15, 31) . '...' : $expression;
             $message = \sprintf('%s for expression `%s`', $message, $expression);
         }
         $message .= '.';

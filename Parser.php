@@ -46,6 +46,7 @@ class Parser
             '~' => ['precedence' => 500],
         ];
         $this->binaryOperators = [
+            '|>' => ['precedence' => 5, 'associativity' => self::OPERATOR_LEFT],
             'or' => ['precedence' => 10, 'associativity' => self::OPERATOR_LEFT],
             '||' => ['precedence' => 10, 'associativity' => self::OPERATOR_LEFT],
             'xor' => ['precedence' => 12, 'associativity' => self::OPERATOR_LEFT],
@@ -147,8 +148,20 @@ class Parser
             $op = $this->binaryOperators[$token->value];
             $this->stream->next();
 
-            $expr1 = $this->parseExpression(self::OPERATOR_LEFT === $op['associativity'] ? $op['precedence'] + 1 : $op['precedence']);
-            $expr = new Node\BinaryNode($token->value, $expr, $expr1);
+            $rhsPrecedence = self::OPERATOR_LEFT === $op['associativity'] ? $op['precedence'] + 1 : $op['precedence'];
+
+            if ('|>' === $token->value) {
+                $savedNames = $this->names;
+                if (!($this->flags & self::IGNORE_UNKNOWN_VARIABLES) && !\in_array('$$', $this->names, true)) {
+                    $this->names[] = '$$';
+                }
+                $expr1 = $this->parseExpression($rhsPrecedence);
+                $this->names = $savedNames;
+                $expr = new Node\PipeNode($expr, $expr1);
+            } else {
+                $expr1 = $this->parseExpression($rhsPrecedence);
+                $expr = new Node\BinaryNode($token->value, $expr, $expr1);
+            }
 
             $token = $this->stream->current;
         }
@@ -221,6 +234,9 @@ class Parser
             case Token::NAME_TYPE:
                 $this->stream->next();
                 switch ($token->value) {
+                    case '$$':
+                        return $this->parsePostfixExpression(new Node\PipeValueNode());
+
                     case 'true':
                     case 'TRUE':
                         return new Node\ConstantNode(true);

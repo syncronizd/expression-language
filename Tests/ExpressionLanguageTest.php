@@ -533,4 +533,30 @@ class ExpressionLanguageTest extends TestCase
         $parsed = $el->parse('1 + 1', []);
         $this->assertSame($parsed, $el->parse($parsed, []));
     }
+
+    public function testPipeOperatorBasicConcat()
+    {
+        $el = new ExpressionLanguage();
+        $this->assertSame('abc', $el->evaluate('"a" ~ "b" |> $$ ~ "c"'));
+        $this->assertSame('(static function ($__pipe) { return ($__pipe . "c"); })(("a" . "b"))', $el->compile('"a" ~ "b" |> $$ ~ "c"'));
+    }
+
+    public function testPipeOperatorWithFunctions()
+    {
+        $el = new ExpressionLanguage();
+        $el->addFunction(ExpressionFunction::fromPhp('max'));
+        $el->addFunction(ExpressionFunction::fromPhp('min'));
+        $this->assertSame(3, $el->evaluate('max(1,2,3) |> min($$,4,5,6)'));
+    }
+
+    public function testPipeOperatorChained()
+    {
+        $el = new ExpressionLanguage();
+        $this->assertSame(4, $el->evaluate('1 |> $$ + 1 |> $$ * 2'));
+        $this->assertSame(
+            '(static function ($__pipe) { return ($__pipe * 2); })((static function ($__pipe) { return ($__pipe + 1); })(1))',
+            $el->compile('1 |> $$ + 1 |> $$ * 2'),
+        );
+    }
+
 }
